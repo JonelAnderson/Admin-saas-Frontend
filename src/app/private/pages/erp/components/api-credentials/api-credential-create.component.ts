@@ -28,7 +28,7 @@ interface Option {
   imports: [SharedModule, NgSelectModule],
   template: `
     <div class="modal-header">
-      <h5 class="modal-title color-modal-title"><em class="feather icon-key"></em>Entregar credenciales al ERP</h5>
+      <h5 class="modal-title color-modal-title"><em class="feather icon-unlock"></em>Entregar credenciales al ERP</h5>
       <button type="button" class="btn-close" aria-label="Cerrar" (click)="activeModal.dismiss()"></button>
     </div>
     <div class="modal-body">
