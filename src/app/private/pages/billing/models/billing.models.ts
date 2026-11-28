@@ -280,9 +280,18 @@ export const SUBSCRIPTION_BADGE: Record<SubscriptionStatus, string> = {
 };
 
 /** Mensajes de error del servidor (Result.messages o errores de validación) en un solo texto. */
-export function serverMessages(resp: { messages?: string[] | string; errors?: { errorMessage?: string }[] } | null | undefined,
+export function serverMessages(
+  resp: { messages?: string[] | string; errors?: { errorMessage?: string }[] | Record<string, string[] | string> | null } | null | undefined,
   fallback: string): string {
-  const errors = resp?.errors?.map((e) => e.errorMessage).filter(Boolean) ?? [];
+  const raw = resp?.errors;
+  let errors: string[] = [];
+  if (Array.isArray(raw)) {
+    errors = raw.map((e) => e?.errorMessage).filter((m): m is string => !!m);
+  } else if (raw && typeof raw === 'object') {
+    // Validación de ASP.NET (400): { "$.planRequestDto.maxIssuers": ["The JSON value could not be converted..."] }
+    errors = Object.entries(raw).flatMap(([field, msgs]) =>
+      (Array.isArray(msgs) ? msgs : [msgs]).filter(Boolean).map((m) => `${field.replace(/^\$\./, '')}: ${m}`));
+  }
   if (errors.length) {
     return errors.join(' ');
   }

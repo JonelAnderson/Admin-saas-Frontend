@@ -28,7 +28,8 @@ export class PlanFormComponent implements OnInit {
   submitted = false;
 
   constructor(private fb: FormBuilder, private plans: PlanService, private alerts: AlertModalService, public activeModal: NgbActiveModal) {
-    const limit = [null as number | null, [Validators.min(1)]];
+    // Tope razonable: un RUC pegado por error (20552103816) ya no pasa el formulario ni llega al servidor como entero fuera de rango.
+    const limit = [null as number | null, [Validators.min(1), Validators.max(1000000)]];
     this.form = this.fb.group({
       product: [PlanProduct.Erp, Validators.required],
       code: ['', [Validators.required, Validators.maxLength(32), Validators.pattern(/^[A-Za-z0-9_-]+$/)]],
