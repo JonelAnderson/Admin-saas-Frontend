@@ -33,7 +33,7 @@ import { ApiCredentialCreateComponent } from './api-credential-create.component'
     <div class="row btn-page">
       <div class="col-sm-12">
         <div class="card">
-          <app-page-header icon="icon-key" title="CREDENCIALES AL ERP" subtitle="Credenciales de la API SUNAT que la consola entrega al ERP de cada cliente"
+          <app-page-header icon="icon-unlock" title="CREDENCIALES AL ERP" subtitle="Credenciales de la API SUNAT que la consola entrega al ERP de cada cliente"
             help="Pedir una entrega regenera las credenciales de la empresa (las actuales dejan de funcionar), las guarda cifradas y el ERP del cliente las recoge solo en unos minutos. Lista = esperando al ERP (vence a los 7 días y se borra). Entregada = el ERP confirmó y la consola ya no las tiene. Fallida se reintenta sola; Abandonada espera que corrija la causa y use Reintentar. Cancelar borra lo guardado.">
             @if (customerName()) {
             <span headerFilters class="badge bg-light-primary text-primary d-inline-flex align-items-center gap-2 px-3 py-2">

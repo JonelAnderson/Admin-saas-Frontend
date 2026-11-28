@@ -11,7 +11,7 @@ import { SharedModule } from '@shared/shared.module';
   imports: [SharedModule],
   template: `
     <div class="modal-header">
-      <h5 class="modal-title color-modal-title"><em class="feather icon-key"></em>Clave de licencia</h5>
+      <h5 class="modal-title color-modal-title"><em class="feather icon-unlock"></em>Clave de licencia</h5>
     </div>
     <div class="modal-body">
       <p class="mb-2">Copie la clave de <strong>{{ instanceName }}</strong> y póngala en la instancia como <code>License__Key</code>.</p>
