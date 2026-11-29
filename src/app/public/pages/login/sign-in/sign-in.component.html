@@ -4,14 +4,14 @@
     <span class="erp-auth__orb erp-auth__orb--1"></span>
     <span class="erp-auth__orb erp-auth__orb--2"></span>
     <div class="erp-auth__brand-inner">
-      <span class="erp-auth__mark"><em class="feather icon-layers"></em></span>
-      <p class="erp-auth__headline">Gestión empresarial en un solo lugar</p>
+      <img src="assets/images/logos/logo_blanco.svg" alt="SISCOMAX 360" class="erp-auth__brand-logo" />
+      <p class="erp-auth__headline">Consola de plataforma</p>
       <span class="erp-auth__bar"></span>
-      <p class="erp-auth__lead">Ventas, inventario, compras, finanzas y facturación electrónica de todas sus empresas y sucursales.</p>
+      <p class="erp-auth__lead">Administre los clientes, las suscripciones y los servicios de SISCOMAX 360: el ERP y la API SUNAT.</p>
       <ul class="erp-auth__features">
-        <li><span><em class="feather icon-check"></em></span>Facturación electrónica con SUNAT</li>
-        <li><span><em class="feather icon-check"></em></span>Inventario y kardex por almacén</li>
-        <li><span><em class="feather icon-check"></em></span>Caja, cuentas por cobrar y por pagar</li>
+        <li><span><em class="feather icon-check"></em></span>Clientes, planes, suscripciones y pagos</li>
+        <li><span><em class="feather icon-check"></em></span>Instancias del ERP y su licencia</li>
+        <li><span><em class="feather icon-check"></em></span>Empresas emisoras de la API SUNAT</li>
         <li><span><em class="feather icon-check"></em></span>Acceso protegido con verificación en dos pasos</li>
       </ul>
     </div>
@@ -20,12 +20,13 @@
   <!-- Formulario -->
   <main class="erp-auth__panel">
     <div class="erp-auth__card" [class.erp-auth__card--wide]="stage() === 'setup'">
-      <!-- <img src="assets/images/logo-dark.png" alt="logo" class="erp-auth__logo" /> -->
+      <img src="assets/images/logos/logo_sin_fondo.svg" alt="SISCOMAX 360" class="erp-auth__logo" width="280" />
+      <p class="erp-auth__product">Consola de plataforma</p>
 
       @switch (stage()) {
       @case ('credentials') {
       <form (ngSubmit)="login()" [formGroup]="authForm" novalidate autocomplete="off">
-        <p class="erp-auth__eyebrow">Bienvenido</p>
+        <!-- <p class="erp-auth__eyebrow">Bienvenido</p> -->
         <h1 class="erp-auth__title">Iniciar sesión</h1>
         <p class="erp-auth__subtitle">Ingrese su usuario y contraseña para continuar.</p>
 
