@@ -58,7 +58,7 @@ QAEnvironment: boolean;
     private _notificationService:NotificationService,
     private cd: ChangeDetectorRef
     ) {
-    customTitle.set('LOGIN');
+    customTitle.set('Iniciar sesión');
     this.QAEnvironment = environment.isTestEnvironment;
 
   }
