@@ -1,3 +1,4 @@
+import { dataUrlToBlob } from '@shared/utils/data-url';
 import { HttpClient } from "@angular/common/http";
 import { Injectable } from "@angular/core";
 import { Observable, firstValueFrom } from "rxjs";
@@ -149,7 +150,7 @@ export class UserService {
     }
     const warning = 'Los datos se guardaron, pero la foto no se pudo subir. Inténtelo de nuevo desde Editar.';
     try {
-      const blob = await (await fetch(selection.data)).blob();
+      const blob = dataUrlToBlob(selection.data);
       const file = new File([blob], selection.fileName || 'foto', { type: selection.fileType || blob.type });
       const resp = await firstValueFrom(this.uploadProfilePicture(userId, file));
       if (resp?.succeeded) {
