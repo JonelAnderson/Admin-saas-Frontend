@@ -3,17 +3,17 @@
     <span class="ambiente-qa" *ngIf="QAEnvironment">AMBIENTE DE PRUEBA (TEST)</span>
   </li>
   <li>
-    <a href="javascript:" (click)="toggleFullscreen()">
+    <a href="#" (click)="toggleFullscreen()">
       <em class="feather" [ngClass]="screenFull ? 'icon-minimize' : 'icon-maximize'"></em>
     </a>
   </li>
   <li>
     <div class="dropdown" ngbDropdown placement="auto">
-      <a ngbDropdownToggle href="javascript:"><em class="icon feather icon-globe" title="Language"></em></a>
+      <a ngbDropdownToggle href="#"><em class="icon feather icon-globe" title="Language"></em></a>
       <div ngbDropdownMenu class="dropdown-menu dropdown-menu-end p-3">
         <ul class="pro-body p-0 list-unstyled">
           <li>
-            <a href="javascript:" class="dropdown-item" (click)="useLanguage('es')" >
+            <a href="#" class="dropdown-item" (click)="useLanguage('es')" >
               <span>
                 Spanish
                 <small>(Español)</small>
@@ -21,7 +21,7 @@
             </a>
           </li>
           <li>
-            <a href="javascript:" class="dropdown-item" (click)="useLanguage('en')" ngbDropdownItem>
+            <a href="#" class="dropdown-item" (click)="useLanguage('en')" ngbDropdownItem>
               <span>
                 English
                 <small>(Inglés)</small>
@@ -30,7 +30,7 @@
           </li>
          
           <li>
-            <a href="javascript:" class="dropdown-item" (click)="useLanguage('fr')" ngbDropdownItem>
+            <a href="#" class="dropdown-item" (click)="useLanguage('fr')" ngbDropdownItem>
               <span>
                 French
                 <small>(Francés)</small>
@@ -38,7 +38,7 @@
             </a>
           </li>
           <!-- <li>
-            <a href="javascript:" class="dropdown-item" (click)="useLanguage('ro')" ngbDropdownItem>
+            <a href="#" class="dropdown-item" (click)="useLanguage('ro')" ngbDropdownItem>
               <span>
                 Romanian
                 <small>(Romano)</small>
@@ -46,7 +46,7 @@
             </a>
           </li> -->
           <!-- <li>
-            <a href="javascript:" class="dropdown-item" (click)="useLanguage('cn')" ngbDropdownItem>
+            <a href="#" class="dropdown-item" (click)="useLanguage('cn')" ngbDropdownItem>
               <span>
                 中国人
                 <small>(Chinese)</small>
@@ -59,7 +59,7 @@
   </li>
   <li>
     <div class="dropdown" ngbDropdown placement="auto">
-      <a ngbDropdownToggle href="javascript:">
+      <a ngbDropdownToggle href="#">
         <em class="icon feather icon-bell" title="Notification"></em>
         <!--   <span class="badge bg-danger"><span class="sr-only"></span></span> -->
       </a>
@@ -67,8 +67,8 @@
         <div class="noti-head">
           <h6 class="d-inline-block m-b-0">Notifications</h6>
           <div class="float-end">
-            <a href="javascript:" class="m-r-10">mark as read</a>
-            <a href="javascript:">clear all</a>
+            <a href="#" class="m-r-10">mark as read</a>
+            <a href="#">clear all</a>
           </div>
         </div>
         <ul class="noti-body">
@@ -125,14 +125,14 @@
           </li>
         </ul>
         <div class="noti-footer">
-          <a href="javascript:">show all</a>
+          <a href="#">show all</a>
         </div>
       </div> -->
     </div>
   </li>
   <!--  <li (click)="this.visibleUserList = !this.visibleUserList">
     <div class="dropdown">
-      <a href="javascript:" class="displayChatbox dropdown-toggle">
+      <a href="#" class="displayChatbox dropdown-toggle">
         <em class="icon feather icon-mail" title="Mail InBox"></em>
         <span class="badge bg-success"><span class="sr-only"></span></span>
       </a>
@@ -140,44 +140,44 @@
   </li> -->
   <li>
     <div class="dropdown drp-user" ngbDropdown placement="auto">
-      <a href="javascript:" ngbDropdownToggle>
+      <a href="#" ngbDropdownToggle>
         <img [src]="userImage()" class="img-radius wid-40" alt="User-Profile-Image" />
       </a>
       <div class="dropdown-menu dropdown-menu-end profile-notification" ngbDropdownMenu>
         <div class="pro-head">
           <img [src]="userImage()" class="img-radius" alt="User-Profile-Image" />
           <span class="font-size-10">{{ userName() }}</span>
-          <a href="javascript:" class="dud-logout" title="Logout" (click)="logout()">
+          <a href="#" class="dud-logout" title="Logout" (click)="logout()">
             <em class="feather icon-log-out"></em>
           </a>
         </div>
         <ul class="pro-body">
           <li>
-            <a href="javascript:" class="dropdown-item">
+            <a href="#" class="dropdown-item">
               <em class="feather icon-user"></em>
               Profile
             </a>
           </li>
           <li>
-            <a href="javascript:" class="dropdown-item" (click)="openSecurity()">
+            <a href="#" class="dropdown-item" (click)="openSecurity()">
               <em class="feather icon-shield"></em>
               Seguridad
             </a>
           </li>
           <!-- <li>
-            <a href="javascript:" class="dropdown-item">
+            <a href="#" class="dropdown-item">
               <em class="feather icon-mail"></em>
               My Messages
             </a>
           </li> -->
           <li>
-            <a href="javascript:" class="dropdown-item">
+            <a href="#" class="dropdown-item">
               <em class="feather icon-lock"></em>
               Lock Screen
             </a>
           </li>
           <li>
-            <a href="javascript:" class="dropdown-item" (click)="logout()">
+            <a href="#" class="dropdown-item" (click)="logout()">
               <em class="feather icon-log-out"></em>
               Logout
             </a>

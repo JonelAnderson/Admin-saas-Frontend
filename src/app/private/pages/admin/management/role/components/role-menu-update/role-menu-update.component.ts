@@ -14,6 +14,12 @@ import { BaseResponse } from '@shared/models/base-api-response.interface';
 import { fetchAllPages } from '@shared/functions/fetch-all-pages';
 import { map } from 'rxjs/operators';
 
+/** A menu laid out in its hierarchy: group → collapse → items (or group → items when there is no collapse). */
+interface MenuRow {
+  menu: any;
+  depth: number;
+}
+
 @Component({
   // Menús y roles: sin mayúsculas automáticas (installUppercaseTextInputs); se escribe tal cual.
   host: { 'data-keep-case': '' },
@@ -32,6 +38,10 @@ export class RoleMenuUpdateComponent implements OnInit {
   roleName = '';
 
   allMenus: any[] = [];
+  /** The menus in tree order (each group followed by everything that belongs to it), with their depth. */
+  menuRows: MenuRow[] = [];
+  private childrenByParent = new Map<number, number[]>();
+  private parentById = new Map<number, number>();
   selectedMenuIds: number[] = [];
   isUpdating = false;
   isLoading = true;
@@ -64,6 +74,7 @@ export class RoleMenuUpdateComponent implements OnInit {
 
   private applyMenus(resp: BaseResponse | null | undefined): void {
     this.allMenus = Array.isArray(resp?.data) ? resp.data : [];
+    this.buildTree();
     if (!this.allMenus.length && resp?.succeeded === false) {
       this._notificationService.showError(
         'No se pudo cargar el listado de menús. Verifique permiso Menús → Ver.',
@@ -111,6 +122,7 @@ export class RoleMenuUpdateComponent implements OnInit {
     this._roleService.MenusByRoleId(this.roleId).subscribe({
       next: (resp) => {
         this.selectedMenuIds = Array.isArray(resp?.data) ? resp.data : [];
+        this.normalizeSelection();
         roleMenusDone = true;
         tryFinish();
       },
@@ -130,15 +142,91 @@ export class RoleMenuUpdateComponent implements OnInit {
     }, 25000);
   }
 
+  // ---------- Hierarchy ----------
+
+  /** Orders the flat list as a tree (by `order` inside each level) and indexes parents/children. */
+  private buildTree(): void {
+    const ids = new Set<number>(this.allMenus.map((m) => m.id));
+    this.childrenByParent = new Map();
+    this.parentById = new Map();
+    const roots: any[] = [];
+    const byParent = new Map<number, any[]>();
+
+    for (const menu of this.allMenus) {
+      const parentId = menu.menuParentId;
+      // A menu whose parent is missing from the list is shown as a root instead of disappearing.
+      if (parentId == null || parentId === menu.id || !ids.has(parentId)) {
+        roots.push(menu);
+        continue;
+      }
+      this.parentById.set(menu.id, parentId);
+      byParent.set(parentId, [...(byParent.get(parentId) ?? []), menu]);
+    }
+
+    const byOrder = (a: any, b: any): number => (a.order ?? 0) - (b.order ?? 0) || (a.id ?? 0) - (b.id ?? 0);
+    const rows: MenuRow[] = [];
+    const visited = new Set<number>();
+    const walk = (menu: any, depth: number): void => {
+      if (visited.has(menu.id)) {
+        return; // defensive: a cycle in the data must not hang the screen
+      }
+      visited.add(menu.id);
+      rows.push({ menu, depth });
+      const children = (byParent.get(menu.id) ?? []).sort(byOrder);
+      this.childrenByParent.set(menu.id, children.map((c) => c.id));
+      children.forEach((child) => walk(child, depth + 1));
+    };
+    roots.sort(byOrder).forEach((root) => walk(root, 0));
+
+    this.menuRows = rows;
+  }
+
+  private descendantsOf(menuId: number): number[] {
+    const result: number[] = [];
+    const stack = [...(this.childrenByParent.get(menuId) ?? [])];
+    while (stack.length) {
+      const id = stack.pop()!;
+      result.push(id);
+      stack.push(...(this.childrenByParent.get(id) ?? []));
+    }
+    return result;
+  }
+
+  private ancestorsOf(menuId: number): number[] {
+    const result: number[] = [];
+    let parent = this.parentById.get(menuId);
+    while (parent !== undefined && !result.includes(parent)) {
+      result.push(parent);
+      parent = this.parentById.get(parent);
+    }
+    return result;
+  }
+
+  /**
+   * A role cannot hold a menu without its parents (no group → no collapse or items; no collapse → no items).
+   * Assignments saved before this rule get their missing parents added so what the user sees matches what they had.
+   */
+  private normalizeSelection(): void {
+    const selected = new Set<number>(this.selectedMenuIds);
+    for (const id of this.selectedMenuIds) {
+      this.ancestorsOf(id).forEach((ancestor) => selected.add(ancestor));
+    }
+    this.selectedMenuIds = [...selected];
+  }
+
+  /**
+   * Checking a menu also checks everything under it and the parents above it; unchecking it also unchecks everything under it
+   * (parents stay: they may still hold other menus).
+   */
   onCheckboxChange(menuId: number, event: Event): void {
     const checked = (event.target as HTMLInputElement).checked;
+    const selected = new Set<number>(this.selectedMenuIds);
     if (checked) {
-      if (!this.selectedMenuIds.includes(menuId)) {
-        this.selectedMenuIds = [...this.selectedMenuIds, menuId];
-      }
+      [menuId, ...this.descendantsOf(menuId), ...this.ancestorsOf(menuId)].forEach((id) => selected.add(id));
     } else {
-      this.selectedMenuIds = this.selectedMenuIds.filter((id) => id !== menuId);
+      [menuId, ...this.descendantsOf(menuId)].forEach((id) => selected.delete(id));
     }
+    this.selectedMenuIds = [...selected];
   }
 
   isMenuSelected(menuId: number): boolean {
