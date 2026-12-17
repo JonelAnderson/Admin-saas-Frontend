@@ -15,9 +15,9 @@ import { PermissionService } from '@shared/service/permission.service';
 import { AlertModalService } from '@shared/service/alert-modal.service';
 import { CustomTitleService } from '@shared/service/custom-title.service';
 import {
-  PRODUCT_OPTIONS, PlanProduct, SUBSCRIPTION_STATUS_OPTIONS, SubscriptionResponse, SubscriptionStatus, limaTodayYmd
+  SUBSCRIPTION_STATUS_OPTIONS, SubscriptionResponse, SubscriptionStatus, limaTodayYmd
 } from '../../models/billing.models';
-import { SubscriptionService } from '../../services/billing.services';
+import { ProductService, SubscriptionService } from '../../services/billing.services';
 import { actionsCol, col, openModal, query, runAction } from '../list-helpers';
 import { ReasonModalComponent, ReasonModalResult } from '../reason-modal/reason-modal.component';
 import { SubscriptionFormComponent } from './subscription-form.component';
@@ -42,7 +42,7 @@ const open = (s: SubscriptionResponse) => s.status !== SubscriptionStatus.Cancel
               <button type="button" class="btn-close btn-sm" aria-label="Quitar filtro de cliente" (click)="clearCustomer()"></button>
             </span>
             }
-            <app-filter-select headerFilters #productFilter [items]="products" placeholder="Producto" [currentValue]="product" (filterChange)="product = $event; refresh()"></app-filter-select>
+            <app-filter-select headerFilters #productFilter [items]="productService.options()" placeholder="Producto" [currentValue]="productId" (filterChange)="productId = $event; refresh()"></app-filter-select>
             <app-filter-select headerFilters #statusFilter [items]="statuses" placeholder="Estado" [currentValue]="status" (filterChange)="status = $event; refresh()"></app-filter-select>
             <app-search-box-multiple headerFilters #searchBox [searchOptions]="searchOptions" (search)="search($event)" [currentValue]="text"></app-search-box-multiple>
             <app-button-reset-filters headerActions (buttonClick)="reset()"></app-button-reset-filters>
@@ -64,7 +64,6 @@ export class SubscriptionListComponent {
   @ViewChild('statusFilter') statusFilter?: FilterSelectComponent;
   @ViewChild('searchBox') searchBox?: SearchBoxMultipleComponent;
 
-  readonly products = PRODUCT_OPTIONS;
   readonly statuses = SUBSCRIPTION_STATUS_OPTIONS;
   readonly searchOptions: SearchOptions[] = [
     { label: 'Cliente / Plan', value: 1, placeholder: 'Buscar por RUC, razón social o plan', validation: [], validation_desc: '', icon: 'search' }
@@ -93,14 +92,15 @@ export class SubscriptionListComponent {
 
   customerId: number | null = null;
   readonly customerName = signal('');
-  product: PlanProduct | null = null;
+  productId: number | null = null;
   status: SubscriptionStatus | null = null;
   text = '';
   readonly getInputs = signal('');
 
-  constructor(public subscriptions: SubscriptionService, private perms: PermissionService, private modal: NgbModal,
+  constructor(public subscriptions: SubscriptionService, public productService: ProductService, private perms: PermissionService, private modal: NgbModal,
     private alerts: AlertModalService, private route: ActivatedRoute, private router: Router, title: CustomTitleService) {
     title.set('Suscripciones');
+    productService.ensureLoaded();
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const id = Number(params.get('customerId'));
       this.customerId = id > 0 ? id : null;
@@ -123,7 +123,7 @@ export class SubscriptionListComponent {
   }
 
   reset(): void {
-    this.product = null;
+    this.productId = null;
     this.status = null;
     this.text = '';
     this.productFilter?.resetFilter();
@@ -138,7 +138,7 @@ export class SubscriptionListComponent {
 
   refresh(): void {
     this.getInputs.set(query({
-      customerId: this.customerId, product: this.product, status: this.status, textFilter: this.text, refresh: Math.random()
+      customerId: this.customerId, productId: this.productId, status: this.status, textFilter: this.text, refresh: Math.random()
     }));
   }
 

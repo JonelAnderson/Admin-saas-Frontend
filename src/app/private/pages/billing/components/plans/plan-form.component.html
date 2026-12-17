@@ -11,7 +11,7 @@
       <div class="row g-3">
         <div class="col-md-4">
           <label class="form-label" for="plan-product">Producto <span class="erp-required">*</span></label>
-          <ng-select labelForId="plan-product" [items]="products" bindLabel="name" bindValue="id" formControlName="product" [clearable]="false" />
+          <ng-select labelForId="plan-product" [items]="products()" bindLabel="name" bindValue="id" formControlName="productId" [clearable]="false" placeholder="Seleccione el producto" />
         </div>
         <div class="col-md-3">
           <label class="form-label" for="plan-code">Código <span class="erp-required">*</span></label>
@@ -63,25 +63,27 @@
     <section class="erp-form-section">
       <h6 class="erp-form-section__title"><em class="feather icon-sliders"></em>Límites <small class="text-muted">(vacío = sin límite)</small></h6>
       <div class="row g-3">
-        @if (isErp) {
+        @if (hasCore) {
         <div class="col-md-3">
-          <label class="form-label" for="plan-companies">Empresas</label>
+          <label class="form-label" for="plan-companies">{{ labels.companies }}</label>
           <input id="plan-companies" type="number" min="1" class="form-control" formControlName="maxCompanies" [class.is-invalid]="invalid('maxCompanies')" />
         </div>
         <div class="col-md-3">
-          <label class="form-label" for="plan-users">Usuarios</label>
+          <label class="form-label" for="plan-users">{{ labels.users }}</label>
           <input id="plan-users" type="number" min="1" class="form-control" formControlName="maxUsers" [class.is-invalid]="invalid('maxUsers')" />
         </div>
         <div class="col-md-3">
-          <label class="form-label" for="plan-branches">Sucursales</label>
+          <label class="form-label" for="plan-branches">{{ labels.branches }}</label>
           <input id="plan-branches" type="number" min="1" class="form-control" formControlName="maxBranches" [class.is-invalid]="invalid('maxBranches')" />
         </div>
+        @if (allowsAi) {
         <div class="col-md-3 d-flex align-items-end">
           <div class="form-check erp-check-card w-100">
             <input class="form-check-input" type="checkbox" formControlName="includesAi" id="plan-ai" />
             <label class="form-check-label" for="plan-ai">Incluye IA</label>
           </div>
         </div>
+        }
         }
         <div class="col-md-3">
           <label class="form-label" for="plan-order">Orden</label>
@@ -90,13 +92,14 @@
       </div>
     </section>
 
+    @if (hasApiSection) {
     <section class="erp-form-section">
-      <h6 class="erp-form-section__title"><em class="feather icon-cloud"></em>API SUNAT <small class="text-muted">{{ isErp ? '(opcional: la API va incluida en este plan)' : '(plan que se aplica a las empresas del cliente)' }}</small></h6>
+      <h6 class="erp-form-section__title"><em class="feather icon-cloud"></em>API SUNAT <small class="text-muted">{{ isApiProduct ? '(plan que se aplica a las empresas del cliente)' : '(opcional: la API va incluida en este plan)' }}</small></h6>
       <div class="row g-3">
         <div class="col-md-4">
           <label class="form-label" for="plan-api">Plan de la API</label>
           <select id="plan-api" class="form-select" formControlName="apiPlanSlug" [class.is-invalid]="invalid('apiPlanSlug')">
-            @if (isErp) { <option [ngValue]="null">Sin API incluida</option> } @else { <option [ngValue]="null">Seleccione…</option> }
+            @if (isApiProduct) { <option [ngValue]="null">Seleccione…</option> } @else { <option [ngValue]="null">Sin API incluida</option> }
             @for (o of apiPlans; track o.value) { <option [ngValue]="o.value">{{ o.label }}</option> }
           </select>
           <div class="form-text">Se aplica solo a las empresas emisoras del cliente (free / pro / business).</div>
@@ -114,6 +117,7 @@
         }
       </div>
     </section>
+    }
   </form>
 </div>
 <div class="modal-footer">

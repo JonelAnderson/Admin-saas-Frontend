@@ -34,6 +34,7 @@ Frontend Angular 22 (zoneless) de la consola **interna** que gestiona el SaaS de
 | Clientes | `/private/billing/customers` | `customers/customer-list` + `customer-form` (RUC con dígito verificador, `rucValidator`) |
 | Suscripciones | `/private/billing/subscriptions` | `subscriptions/subscription-list` + `subscription-form` |
 | Pagos | `/private/billing/payments` | `payments/payment-list` + `payment-register` |
+| Productos | `/private/billing/products` | `products/product-list` + `product-form` |
 | Planes | `/private/billing/plans` | `plans/plan-list` + `plan-form` |
 | Avisos | `/private/billing/notifications` | `notifications/notification-list` (permiso `Notifications.Menu`) |
 
@@ -45,7 +46,8 @@ Frontend Angular 22 (zoneless) de la consola **interna** que gestiona el SaaS de
   - El filtro por suscripción llega por query string (`?subscriptionId=&subscription=`).
   - El monto sugerido es precio pactado × ciclos. El periodo que cubre lo calcula el servidor.
   - Se anulan con motivo; nunca se editan.
-- **Planes:** el formulario lleva la sección "API SUNAT" con el plan de la API que se aplica a las empresas del cliente (`apiPlanSlug`: free / pro / business). Es obligatorio en un plan de la API y opcional en uno del ERP (API incluida); los límites de emisores y comprobantes por mes solo aparecen si el plan lleva API.
+- **Productos:** catálogo administrable (`ProductService`, una sola carga compartida con `catalog()/active()/options()`; `ensureLoaded()` en cada pantalla que lo usa). Las categorías ya no están en el código: las pestañas de Planes, los filtros y combos de Suscripciones y el formulario de Planes salen del catálogo, y un producto creado en «Productos» aparece en todos. Con planes creados, el formulario bloquea las banderas (límites base, IA, API SUNAT, instancias).
+- **Planes:** la pantalla se divide en categorías (pestañas Todos + un producto por pestaña, del catálogo, que filtran por `productId`; «Todos» los agrupa por el orden del producto). Los límites base (empresas, usuarios, sucursales) se llaman según el producto (`companiesLabel`/`usersLabel`/`branchesLabel`, vienen en cada plan del listado); la IA solo se ofrece si el producto la permite (`allowsAi`) y la sección API SUNAT según su `apiMode`. El formulario lleva la sección "API SUNAT" con el plan de la API que se aplica a las empresas del cliente (`apiPlanSlug`: free / pro / business). Es obligatorio en un plan de la API y opcional en uno del ERP (API incluida); los límites de emisores y comprobantes por mes solo aparecen si el plan lleva API.
 - **Avisos:** bandeja de los correos que la consola envía a los clientes (por vencer, vence hoy, gracia, suspensión, constancia de pago y certificado por vencer). Se envían solos cada 5 minutos; no se crean ni editan aquí. Estados: Pendiente, Enviando, Enviado, Fallido (se reintenta), Abandonado y Omitido (el cliente no tiene correo de contacto, o caducó a los 3 días). **Reintentar** (`Notifications.Retry`) solo en Fallido o Abandonado. Filtros por estado, tipo y cliente (`?customerId=&customer=`). Modelos en `billing/models/notification.models.ts`, servicio en `billing/services/notification.services.ts`.
 - **Piezas comunes:**
   - Modelos, enums y utilidades en `billing/models/billing.models.ts`; servicios en `billing/services/billing.services.ts`.

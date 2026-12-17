@@ -4,9 +4,11 @@
  * zona horaria). Para mostrarlas se usa `ymdToDisplay`.
  */
 
-export enum PlanProduct {
-  Erp = 1,
-  ApiSunat = 2
+/** Cómo se relaciona un producto con la API SUNAT: sin API, incluida (opcional en cada plan) o es la propia API. */
+export enum ProductApiMode {
+  None = 0,
+  Included = 1,
+  Own = 2
 }
 
 export enum BillingCycle {
@@ -42,10 +44,57 @@ export interface Option<T> {
   name: string;
 }
 
-export const PRODUCT_OPTIONS: Option<PlanProduct>[] = [
-  { id: PlanProduct.Erp, name: 'ERP' },
-  { id: PlanProduct.ApiSunat, name: 'API SUNAT' }
+/** Categorías de planes en el orden en que se muestran: ERP, Académico, Transporte y API SUNAT. */
+export const PRODUCT_API_MODE_OPTIONS: Option<ProductApiMode>[] = [
+  { id: ProductApiMode.None, name: 'Sin API SUNAT' },
+  { id: ProductApiMode.Included, name: 'API SUNAT incluida (opcional en cada plan)' },
+  { id: ProductApiMode.Own, name: 'Es la propia API SUNAT' }
 ];
+
+/** Iconos feather que se ofrecen al crear un producto. */
+export const PRODUCT_ICON_OPTIONS: Option<string>[] = [
+  'icon-briefcase', 'icon-server', 'icon-book-open', 'icon-truck', 'icon-cloud', 'icon-box', 'icon-shopping-cart', 'icon-home',
+  'icon-heart', 'icon-activity', 'icon-coffee', 'icon-camera', 'icon-music', 'icon-globe', 'icon-layers', 'icon-package'
+].map((id) => ({ id, name: id.replace('icon-', '') }));
+
+// ---------------------------------------------------------------- Productos (catálogo)
+export interface ProductRequest {
+  code: string;
+  name: string;
+  description?: string | null;
+  icon?: string | null;
+  sortOrder: number;
+  hasCoreLimits: boolean;
+  companiesLabel?: string | null;
+  usersLabel?: string | null;
+  branchesLabel?: string | null;
+  allowsAi: boolean;
+  apiMode: ProductApiMode;
+  managesInstances: boolean;
+}
+
+export interface ProductResponse extends ProductRequest {
+  id: number;
+  icon: string;
+  companiesLabel: string;
+  usersLabel: string;
+  branchesLabel: string;
+  isActive: boolean;
+  /** Planes no borrados del producto: con planes no se cambian sus reglas ni se elimina. */
+  planCount: number;
+  // Para la tabla
+  badgeColor?: string;
+  rulesText?: string;
+}
+
+/** Cómo se llaman, en un producto, los tres límites base (empresas, usuarios y sucursales). */
+export function coreLimitLabels(product?: ProductResponse | null): { companies: string; users: string; branches: string } {
+  return {
+    companies: product?.companiesLabel || 'Empresas',
+    users: product?.usersLabel || 'Usuarios',
+    branches: product?.branchesLabel || 'Sucursales'
+  };
+}
 
 export const CYCLE_OPTIONS: Option<BillingCycle>[] = [
   { id: BillingCycle.Monthly, name: 'Mensual' },
@@ -82,7 +131,7 @@ export const PAYMENT_STATUS_OPTIONS: Option<PaymentStatus>[] = [
 
 // ---------------------------------------------------------------- Planes
 export interface PlanRequest {
-  product: PlanProduct;
+  productId: number;
   code: string;
   name: string;
   description?: string | null;
@@ -103,6 +152,11 @@ export interface PlanRequest {
 export interface PlanResponse extends PlanRequest {
   id: number;
   productName: string;
+  /** Reglas del producto del plan (vienen en el listado, sin depender del catálogo cargado). */
+  hasCoreLimits: boolean;
+  companiesLabel: string;
+  usersLabel: string;
+  branchesLabel: string;
   isActive: boolean;
   // Para la tabla
   badgeColor?: string;
@@ -112,7 +166,7 @@ export interface PlanResponse extends PlanRequest {
 
 export interface PlanSelect {
   id: number;
-  product: PlanProduct;
+  productId: number;
   code: string;
   name: string;
   monthlyPrice: number;
@@ -177,7 +231,7 @@ export interface SubscriptionResponse {
   planId: number;
   planCode: string;
   planName: string;
-  product: PlanProduct;
+  productId: number;
   productName: string;
   billingCycle: BillingCycle;
   billingCycleName: string;
@@ -223,7 +277,7 @@ export interface PaymentResponse {
   customerRuc: string;
   customerName: string;
   planName: string;
-  product: PlanProduct;
+  productId: number;
   productName: string;
   paidOn: string;
   amount: number;

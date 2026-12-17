@@ -1,0 +1,103 @@
+<div class="modal-header">
+  <h5 class="modal-title color-modal-title"><em class="feather icon-box"></em>{{ productId ? 'Editar' : 'Nuevo' }} producto</h5>
+  <button type="button" class="btn-close" aria-label="Cerrar" (click)="activeModal.dismiss()"></button>
+</div>
+<div class="modal-body">
+  <form [formGroup]="form" class="erp-form" novalidate>
+    <p class="form-text mt-0 mb-3">Los campos marcados con <span class="erp-required">*</span> son obligatorios.</p>
+
+    <section class="erp-form-section">
+      <h6 class="erp-form-section__title"><em class="feather icon-tag"></em>Producto</h6>
+      <div class="row g-3">
+        <div class="col-md-3">
+          <label class="form-label" for="prod-code">Código <span class="erp-required">*</span></label>
+          <input id="prod-code" class="form-control" formControlName="code" autocomplete="off" [class.is-invalid]="invalid('code')" />
+          @if (invalid('code')) {
+          <div class="invalid-feedback">Letras, números y guion (máx. 32).</div>
+          } @else {
+          <div class="form-text">Único. Ej.: hotel, api-sunat</div>
+          }
+        </div>
+        <div class="col-md-5">
+          <label class="form-label" for="prod-name">Nombre <span class="erp-required">*</span></label>
+          <input id="prod-name" class="form-control" formControlName="name" [class.is-invalid]="invalid('name')" />
+          @if (invalid('name')) {
+          <div class="invalid-feedback">Indique el nombre (máx. 100).</div>
+          }
+        </div>
+        <div class="col-md-2">
+          <label class="form-label" for="prod-order">Orden</label>
+          <input id="prod-order" type="number" min="0" class="form-control" formControlName="sortOrder" />
+          <div class="form-text">En pestañas y listas.</div>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label" for="prod-icon">Icono</label>
+          <ng-select labelForId="prod-icon" [items]="icons" bindLabel="name" bindValue="id" formControlName="icon" [clearable]="false">
+            <ng-template ng-label-tmp let-item="item"><em class="feather me-1" [class]="item.id"></em>{{ item.name }}</ng-template>
+            <ng-template ng-option-tmp let-item="item"><em class="feather me-1" [class]="item.id"></em>{{ item.name }}</ng-template>
+          </ng-select>
+        </div>
+        <div class="col-12">
+          <label class="form-label" for="prod-description">Descripción</label>
+          <textarea id="prod-description" class="form-control" rows="2" formControlName="description" placeholder="Opcional"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <section class="erp-form-section">
+      <h6 class="erp-form-section__title"><em class="feather icon-sliders"></em>Qué llevan sus planes</h6>
+      @if (locked) {
+      <div class="alert alert-info py-2">
+        El producto ya tiene {{ planCount() }} plan(es): estas reglas quedan fijas. Para cambiarlas cree otro producto.
+      </div>
+      }
+      <div class="row g-3">
+        <div class="col-md-4">
+          <div class="form-check erp-check-card">
+            <input class="form-check-input" type="checkbox" id="prod-core" formControlName="hasCoreLimits" />
+            <label class="form-check-label" for="prod-core">Límites de empresas, usuarios y sucursales</label>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="form-check erp-check-card">
+            <input class="form-check-input" type="checkbox" id="prod-ai" formControlName="allowsAi" />
+            <label class="form-check-label" for="prod-ai">Sus planes pueden incluir IA</label>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="form-check erp-check-card">
+            <input class="form-check-input" type="checkbox" id="prod-instances" formControlName="managesInstances" />
+            <label class="form-check-label" for="prod-instances">Maneja instancias con licencia (como el ERP)</label>
+          </div>
+        </div>
+        @if (hasCore) {
+        <div class="col-md-4">
+          <label class="form-label" for="prod-companies">Nombre del límite de empresas</label>
+          <input id="prod-companies" class="form-control" formControlName="companiesLabel" placeholder="Empresas" [class.is-invalid]="invalid('companiesLabel')" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="prod-users">Nombre del límite de usuarios</label>
+          <input id="prod-users" class="form-control" formControlName="usersLabel" placeholder="Usuarios" [class.is-invalid]="invalid('usersLabel')" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="prod-branches">Nombre del límite de sucursales</label>
+          <input id="prod-branches" class="form-control" formControlName="branchesLabel" placeholder="Sucursales" [class.is-invalid]="invalid('branchesLabel')" />
+          <div class="form-text">Ej.: Sedes, Agencias.</div>
+        </div>
+        }
+        <div class="col-md-8">
+          <label class="form-label" for="prod-api">API SUNAT</label>
+          <ng-select labelForId="prod-api" [items]="apiModes" bindLabel="name" bindValue="id" formControlName="apiMode" [clearable]="false" />
+          <div class="form-text">«Incluida»: cada plan puede llevar su plan de la API. «Propia»: el producto es la API y sus planes indican free, pro o business.</div>
+        </div>
+      </div>
+    </section>
+  </form>
+</div>
+<div class="modal-footer">
+  <button type="button" class="btn btn-light" (click)="activeModal.dismiss()">Cancelar</button>
+  <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="save()">
+    @if (saving()) {<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>}
+    Guardar
+  </button>
+</div>

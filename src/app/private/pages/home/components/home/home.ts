@@ -18,7 +18,8 @@ const SHORTCUTS: Shortcut[] = [
   { label: 'Clientes', description: 'Quién contrata el ERP o la API SUNAT', icon: 'icon-briefcase', url: '/private/billing/customers', permission: 'Permissions.Customers.Menu' },
   { label: 'Suscripciones', description: 'Qué cliente tiene qué plan y su estado', icon: 'icon-repeat', url: '/private/billing/subscriptions', permission: 'Permissions.Subscriptions.Menu' },
   { label: 'Pagos', description: 'Registrar y anular pagos', icon: 'icon-dollar-sign', url: '/private/billing/payments', permission: 'Permissions.Payments.Menu' },
-  { label: 'Planes', description: 'Planes del ERP y de la API SUNAT', icon: 'icon-layers', url: '/private/billing/plans', permission: 'Permissions.Plans.Menu' },
+  { label: 'Planes', description: 'Planes por producto (categorías del catálogo) con precios y límites', icon: 'icon-layers', url: '/private/billing/plans', permission: 'Permissions.Plans.Menu' },
+  { label: 'Productos', description: 'Catálogo de plataformas que se venden: ERP, Académico, Transporte, API SUNAT y las nuevas', icon: 'icon-box', url: '/private/billing/products', permission: 'Permissions.Products.Menu' },
   { label: 'Avisos', description: 'Correos a los clientes: vencimientos y constancias', icon: 'icon-mail', url: '/private/billing/notifications', permission: 'Permissions.Notifications.Menu' },
   { label: 'Ayuda', description: 'Soporte', icon: 'icon-help-circle', url: '/private/help', permission: null }
 ];
