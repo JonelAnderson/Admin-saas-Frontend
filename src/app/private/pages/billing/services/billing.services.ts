@@ -1,14 +1,14 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment as env } from '@envs/environment';
 import { endpoint } from '@shared/apis/endpoint';
 import { BaseResponse } from '@shared/models/base-api-response.interface';
 import {
-  CreateSubscriptionRequest, CustomerLookup, CustomerRequest, CustomerResponse, PaymentResponse, PaymentStatus, PlanProduct,
-  PlanRequest, PlanResponse, PlanSelect, RegisterPaymentRequest, SUBSCRIPTION_BADGE, SubscriptionResponse, UpdateSubscriptionRequest,
-  money, ymdToDisplay
+  CreateSubscriptionRequest, CustomerLookup, CustomerRequest, CustomerResponse, PaymentResponse, PaymentStatus,
+  PlanRequest, PlanResponse, PlanSelect, ProductApiMode, ProductRequest, ProductResponse, RegisterPaymentRequest, SUBSCRIPTION_BADGE, SubscriptionResponse, UpdateSubscriptionRequest,
+  coreLimitLabels, money, ymdToDisplay
 } from '../models/billing.models';
 
 /** Arma la URL de un listado como espera app-list-table (records / numPage / filtros / cursor). */
@@ -29,6 +29,91 @@ function rows<T>(data: BaseResponse): T[] {
 
 const limit = (label: string, value?: number | null) => `${label}: ${value ?? '∞'}`;
 
+// ---------------------------------------------------------------- Productos (catálogo)
+/**
+ * Catálogo de productos (ERP, Académico, Transporte, API SUNAT…). Las pestañas, filtros y formularios de planes y suscripciones lo
+ * leen de aquí (una sola carga, compartida): un producto nuevo creado en la pantalla de Productos aparece en todas.
+ */
+@Injectable({ providedIn: 'root' })
+export class ProductService {
+  private http = inject(HttpClient);
+  private loaded = false;
+  private readonly all = signal<ProductResponse[]>([]);
+
+  /** Todos los productos (también inactivos) en el orden del catálogo. */
+  readonly catalog = this.all.asReadonly();
+  readonly active = computed(() => this.all().filter((p) => p.isActive));
+  /** Para los combos y filtros de producto. */
+  readonly options = computed(() => this.all().map((p) => ({ id: p.id, name: p.name })));
+
+  /** Carga el catálogo la primera vez que alguna pantalla lo necesita. */
+  ensureLoaded(): void {
+    if (!this.loaded) {
+      this.loaded = true;
+      this.reload();
+    }
+  }
+
+  reload(): void {
+    this.http.get<BaseResponse>(`${env.apiUrl}${endpoint.PRODUCT_SELECT}`).subscribe({
+      next: (resp) => this.all.set((resp.succeeded && Array.isArray(resp.data) ? resp.data : []) as ProductResponse[]),
+      error: () => (this.loaded = false)
+    });
+  }
+
+  find(id?: number | null): ProductResponse | undefined {
+    return id == null ? undefined : this.all().find((p) => p.id === id);
+  }
+
+  GetAll(size: number, page: number, getInputs: string, lastId?: number): Observable<BaseResponse> {
+    return this.http.get<BaseResponse>(listUrl(endpoint.PRODUCT, size, page, getInputs, lastId)).pipe(
+      map((data) => {
+        rows<ProductResponse>(data).forEach((p) => {
+          p.badgeColor = p.isActive ? 'badge-light-success' : 'badge-light-danger';
+          const labels = coreLimitLabels(p);
+          p.rulesText = [
+            p.hasCoreLimits ? `${labels.companies} / ${labels.users} / ${labels.branches}` : '',
+            p.allowsAi ? 'IA' : '',
+            p.apiMode === ProductApiMode.Own ? 'Es la API SUNAT' : p.apiMode === ProductApiMode.Included ? 'API opcional' : '',
+            p.managesInstances ? 'Instancias con licencia' : ''
+          ].filter(Boolean).join(' · ') || 'Solo precio';
+        });
+        return data;
+      })
+    );
+  }
+
+  byId(id: number): Observable<BaseResponse> {
+    return this.http.get<BaseResponse>(`${env.apiUrl}${endpoint.PRODUCT}/${id}`);
+  }
+
+  create(body: ProductRequest): Observable<BaseResponse> {
+    return this.http.post<BaseResponse>(`${env.apiUrl}${endpoint.PRODUCT_CREATE}`, { productRequestDto: body })
+      .pipe(map((resp) => this.refreshed(resp)));
+  }
+
+  update(body: ProductRequest & { id: number }): Observable<BaseResponse> {
+    return this.http.put<BaseResponse>(`${env.apiUrl}${endpoint.PRODUCT_UPDATE}`, { updateProductRequestDto: body })
+      .pipe(map((resp) => this.refreshed(resp)));
+  }
+
+  changeState(id: number): Observable<BaseResponse> {
+    return this.http.put<BaseResponse>(`${env.apiUrl}${endpoint.PRODUCT_CHANGE_STATE}${id}`, {}).pipe(map((resp) => this.refreshed(resp)));
+  }
+
+  remove(id: number): Observable<BaseResponse> {
+    return this.http.delete<BaseResponse>(`${env.apiUrl}${endpoint.PRODUCT}/${id}`).pipe(map((resp) => this.refreshed(resp)));
+  }
+
+  /** Tras un cambio exitoso el catálogo compartido se vuelve a leer. */
+  private refreshed(resp: BaseResponse): BaseResponse {
+    if (resp.succeeded) {
+      this.reload();
+    }
+    return resp;
+  }
+}
+
 // ---------------------------------------------------------------- Planes
 @Injectable({ providedIn: 'root' })
 export class PlanService {
@@ -40,8 +125,8 @@ export class PlanService {
         rows<PlanResponse>(data).forEach((p) => {
           p.badgeColor = p.isActive ? 'badge-light-success' : 'badge-light-danger';
           p.priceText = money(p.currency, p.monthlyPrice) + (p.yearlyPrice != null ? ` / año ${money(p.currency, p.yearlyPrice)}` : '');
-          p.limitsText = p.product === PlanProduct.Erp
-            ? [limit('Empresas', p.maxCompanies), limit('Usuarios', p.maxUsers), limit('Sucursales', p.maxBranches),
+          p.limitsText = p.hasCoreLimits
+            ? [limit(p.companiesLabel, p.maxCompanies), limit(p.usersLabel, p.maxUsers), limit(p.branchesLabel, p.maxBranches),
                p.includesAi ? 'IA' : '', p.apiPlanSlug ? `API ${p.apiPlanSlug}` : ''].filter(Boolean).join(' · ')
             : [`API ${p.apiPlanSlug ?? '?'}`, limit('Emisores', p.maxIssuers), limit('Comprobantes/mes', p.maxDocumentsPerMonth)].join(' · ');
         });
@@ -54,8 +139,8 @@ export class PlanService {
     return this.http.get<BaseResponse>(`${env.apiUrl}${endpoint.PLAN}/${id}`);
   }
 
-  select(product?: PlanProduct | null): Observable<PlanSelect[]> {
-    const query = product ? `?product=${product}` : '';
+  select(productId?: number | null): Observable<PlanSelect[]> {
+    const query = productId ? `?productId=${productId}` : '';
     return this.http.get<BaseResponse>(`${env.apiUrl}${endpoint.PLAN_SELECT}${query}`)
       .pipe(map((resp) => (resp.succeeded && Array.isArray(resp.data) ? resp.data : []) as PlanSelect[]));
   }

@@ -1,14 +1,14 @@
-import { Component, Input, OnInit, signal } from '@angular/core';
+import { Component, Injector, Input, OnInit, computed, effect, signal } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 import { NgSelectModule } from '@ng-select/ng-select';
 import { SharedModule } from '@shared/shared.module';
 import { AlertModalService } from '@shared/service/alert-modal.service';
 import {
-  BillingCycle, CYCLE_OPTIONS, CustomerLookup, PlanProduct, PlanSelect, PRODUCT_OPTIONS, SubscriptionResponse, limaTodayYmd, money,
+  BillingCycle, CYCLE_OPTIONS, CustomerLookup, PlanSelect, ProductResponse, SubscriptionResponse, limaTodayYmd, money,
   serverMessages
 } from '../../models/billing.models';
-import { PlanService, SubscriptionService } from '../../services/billing.services';
+import { PlanService, ProductService, SubscriptionService } from '../../services/billing.services';
 import { CustomerPicker } from '../customer-picker';
 
 /**
@@ -24,7 +24,12 @@ export class SubscriptionFormComponent implements OnInit {
   @Input() subscriptionId: number | null = null;
   @Input() presetCustomer: CustomerLookup | null = null;
 
-  readonly products = PRODUCT_OPTIONS;
+  /** Productos activos (una suscripción nueva no se crea en uno inactivo); al editar se muestra el de la suscripción. */
+  private readonly currentProductId = signal<number | null>(null);
+  readonly products = computed<ProductResponse[]>(() => {
+    const current = this.currentProductId();
+    return this.productService.catalog().filter((p) => p.isActive || p.id === current);
+  });
   readonly cycles = CYCLE_OPTIONS;
   readonly picker = new CustomerPicker();
   readonly plans = signal<PlanSelect[]>([]);
@@ -34,11 +39,11 @@ export class SubscriptionFormComponent implements OnInit {
   form: FormGroup;
   submitted = false;
 
-  constructor(private fb: FormBuilder, private planService: PlanService, private subscriptions: SubscriptionService,
-    private alerts: AlertModalService, public activeModal: NgbActiveModal) {
+  constructor(private fb: FormBuilder, private planService: PlanService, private productService: ProductService, private subscriptions: SubscriptionService,
+    private alerts: AlertModalService, public activeModal: NgbActiveModal, private injector: Injector) {
     this.form = this.fb.group({
       customerId: [null as number | null],
-      product: [PlanProduct.Erp, Validators.required],
+      productId: [null as number | null, Validators.required],
       planId: [null as number | null, Validators.required],
       billingCycle: [BillingCycle.Monthly, Validators.required],
       startOn: [limaTodayYmd()],
@@ -62,14 +67,15 @@ export class SubscriptionFormComponent implements OnInit {
         const s = resp.data as SubscriptionResponse;
         this.editing.set(s);
         this.form.patchValue({
-          product: s.product, planId: s.planId, billingCycle: s.billingCycle, price: s.price, billingDay: s.billingDay,
+          productId: s.productId, planId: s.planId, billingCycle: s.billingCycle, price: s.price, billingDay: s.billingDay,
           graceDays: s.graceDays, notes: s.notes ?? ''
         });
-        this.form.get('product')!.disable();
+        this.currentProductId.set(s.productId);
+        this.form.get('productId')!.disable();
         this.form.get('price')!.addValidators(Validators.required);
         this.form.get('billingDay')!.addValidators(Validators.required);
         // El plan actual puede estar inactivo (no viene en el combo de activos): se agrega para que se vea.
-        this.loadPlans(s.product, { id: s.planId, product: s.product, code: s.planCode, name: s.planName, monthlyPrice: s.price, currency: s.currency });
+        this.loadPlans(s.productId, { id: s.planId, productId: s.productId, code: s.planCode, name: s.planName, monthlyPrice: s.price, currency: s.currency });
       });
       return;
     }
@@ -78,16 +84,24 @@ export class SubscriptionFormComponent implements OnInit {
     if (this.presetCustomer) {
       this.form.patchValue({ customerId: this.presetCustomer.id });
     }
-    this.loadPlans(PlanProduct.Erp);
+    // El primer producto activo del catálogo (ERP) queda elegido; si el catálogo aún no llegó, se elige al cargarse.
+    this.productService.ensureLoaded();
+    effect(() => {
+      const first = this.productService.active()[0];
+      if (first && this.form.value.productId == null && !this.subscriptionId) {
+        this.form.patchValue({ productId: first.id });
+        this.loadPlans(first.id);
+      }
+    }, { injector: this.injector });
   }
 
-  onProductChange(product: PlanProduct): void {
+  onProductChange(productId: number): void {
     this.form.patchValue({ planId: null });
-    this.loadPlans(product);
+    this.loadPlans(productId);
   }
 
-  private loadPlans(product: PlanProduct, current?: PlanSelect): void {
-    this.planService.select(product).subscribe((rows) =>
+  private loadPlans(productId: number, current?: PlanSelect): void {
+    this.planService.select(productId).subscribe((rows) =>
       this.plans.set(current && !rows.some((p) => p.id === current.id) ? [...rows, current] : rows));
   }
 

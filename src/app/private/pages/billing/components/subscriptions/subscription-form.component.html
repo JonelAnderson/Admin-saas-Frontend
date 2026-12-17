@@ -22,7 +22,7 @@
         </div>
         <div class="col-md-4">
           <label class="form-label" for="sub-product">Producto <span class="erp-required">*</span></label>
-          <ng-select labelForId="sub-product" [items]="products" bindLabel="name" bindValue="id" formControlName="product" [clearable]="false"
+          <ng-select labelForId="sub-product" [items]="products()" bindLabel="name" bindValue="id" formControlName="productId" [clearable]="false"
             (change)="onProductChange($event.id)" />
           @if (editing()) {
           <div class="form-text">Para otro producto, cree otra suscripción.</div>

@@ -61,6 +61,11 @@ export const endpoint = {
   LIST_SELECT_MENU: "v1/Menu/Select",
 
   // COMERCIAL (consola): planes, clientes, suscripciones y pagos
+  PRODUCT: 'v1/Product',
+  PRODUCT_SELECT: 'v1/Product/GetSelect',
+  PRODUCT_CREATE: 'v1/Product/Create',
+  PRODUCT_UPDATE: 'v1/Product/Update',
+  PRODUCT_CHANGE_STATE: 'v1/Product/ChangeState/',
   PLAN: 'v1/Plan',
   PLAN_SELECT: 'v1/Plan/GetSelect',
   PLAN_CREATE: 'v1/Plan/Create',
